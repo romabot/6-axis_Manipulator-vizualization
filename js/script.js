@@ -1,0 +1,547 @@
+window.addEventListener("load", main, false);
+function main() {
+	var width = window.innerWidth;
+	var height = window.innerHeight;
+	var canvas = document.getElementById('canvas');
+	
+	canvas.setAttribute('width', width);
+	canvas.setAttribute('height', height);
+	
+	var r = 1200, l = 13;
+	var move = false;
+	var theta, phi, phi1 = Math.PI/2, omega1 = 0, omega2 = 0, theta1 = 0, theta2 = 0, theta3 = 0, R1 = 100, R2 = 40, R3 = 40, R4 = 30, R5 = 12;
+	var first = false, second = false, third = false, fourth = false, fifth = false, sixth = false;
+	var rotateSpeed1 = 0, rotateSpeed2 = 0;
+	
+	var C1, C2, C3, C4, C5, C6;
+	var A1, A2, A3, A4, A3_, A4_;
+	var TMatrix1, TMatrix2, TMatrix3, TMatrix4, TMatrix5;
+	
+	var renderer = new THREE.WebGLRenderer({canvas: canvas});
+	renderer.setClearColor(0x000000);
+	
+	var scene = new THREE.Scene();
+	var camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 5000);
+	var worldAxis = new THREE.AxesHelper(200);
+	scene.add(worldAxis);
+	camera.position.set(0, 0, r);
+	camera.lookAt(0, 0, 0);
+	
+	const color = 0xFFFFFF;
+	const intensity = 1.2;
+	const light = new THREE.DirectionalLight(color, intensity);
+	light.position.set(2000, 1000, 2000);
+	light.target.position.set(-500, -500, -500);
+	scene.add(light);
+	scene.add(light.target);
+	
+	const geometry = new THREE.BoxGeometry(1000, 1000, 1);
+	const material = new THREE.MeshPhongMaterial({color: 0xffffff, side: THREE.DoubleSide});
+	const plane = new THREE.Mesh(geometry, material);
+	plane.position.set(0, 0, -65);
+	scene.add(plane);
+	
+	const material_c = new THREE.MeshPhongMaterial({color: 0x3366aa, wireframe:false});
+	const cylGeo = new THREE.CylinderGeometry(35, 35, 40, 20);
+	const cylinder = new THREE.Mesh(cylGeo, material_c);
+	cylinder.position.set(0, 0, -45);
+	cylinder.rotateX(Math.PI/2);
+	scene.add(cylinder);
+	
+	const material_c1 = new THREE.MeshPhongMaterial({color: 0x3366aa, wireframe:false});
+	const cylGeo1 = new THREE.CylinderGeometry(15, 15, 60, 20);
+	const cylinder1 = new THREE.Mesh(cylGeo1, material_c1);
+	cylinder1.position.set(0, 0, 0);
+	cylinder1.rotateZ(Math.PI/2);
+	scene.add(cylinder1);
+	
+	const materialL = new THREE.MeshPhongMaterial({color: 0x3366aa, wireframe:false});
+	const cubeGeoL = new THREE.BoxGeometry(8, 30, 30);
+	const cubeL = new THREE.Mesh(cubeGeoL, materialL);
+	cubeL.position.set(-26, 0, -15);
+	scene.add(cubeL);
+	
+	const materialR = new THREE.MeshPhongMaterial({color: 0x3366aa, wireframe:false});
+	const cubeGeoR = new THREE.BoxGeometry(8, 30, 30);
+	const cubeR = new THREE.Mesh(cubeGeoR, materialR);
+	cubeR.position.set(26, 0, -15);
+	scene.add(cubeR);
+	
+	const material1 = new THREE.MeshPhongMaterial({color: 0x33aa66, wireframe:false});
+	const cubeGeo1 = new THREE.BoxGeometry(36, 2*R1, 34);
+	const cube1 = new THREE.Mesh(cubeGeo1, material1);
+	cube1.position.set(0, 100, 0);
+	scene.add(cube1);
+	
+	const material_c2 = new THREE.MeshPhongMaterial({color: 0x3366aa, wireframe:false});
+	const cylGeo2 = new THREE.CylinderGeometry(18, 18, 38, 20);
+	const cylinder2 = new THREE.Mesh(cylGeo2, material_c2);
+	cylinder2.position.set(0, 2*R1, 0);
+	cylinder2.rotateZ(Math.PI/2);
+	scene.add(cylinder2);
+	
+	const material2 = new THREE.MeshPhongMaterial({color: 0x33aa66, wireframe:false});
+	const cubeGeo2 = new THREE.CylinderGeometry(18, 18, 2*R2, 6);
+	const cube2 = new THREE.Mesh(cubeGeo2, material2);
+	cube2.position.set(0, 2*R1 + R2, 0);
+	scene.add(cube2);
+	
+	const material3 = new THREE.MeshPhongMaterial({color: 0x33aa66, wireframe:false});
+	const cubeGeo3 = new THREE.CylinderGeometry(18, 18, 2*R3, 6);
+	const cube3 = new THREE.Mesh(cubeGeo3, material3);
+	cube3.position.set(0, 2*(R1 + R2) + R3, 0);
+	scene.add(cube3);
+	
+	const material_c3 = new THREE.MeshPhongMaterial({color: 0x3366aa, wireframe:false});
+	const cylGeo3 = new THREE.CylinderGeometry(16, 16, 32, 20);
+	const cylinder3 = new THREE.Mesh(cylGeo3, material_c3);
+	cylinder3.position.set(0, 2*(R1 + R2 + R3), 0);
+	cylinder3.rotateZ(Math.PI/2);
+	scene.add(cylinder3);
+	
+	const material4 = new THREE.MeshPhongMaterial({color: 0x33aa66, wireframe:false});
+	const cubeGeo4 = new THREE.CylinderGeometry(15, 15, 2*R4, 6);
+	const cube4 = new THREE.Mesh(cubeGeo4, material4);
+	cube4.position.set(0, 2*(R1 + R2 + R3) + R4, 0);
+	scene.add(cube4);
+	
+	const materialGL = new THREE.MeshPhongMaterial({color: 0x3366aa, wireframe:false});
+	const cubeGeoG = new THREE.BoxGeometry(4, 24, 10);
+	const gripperL = new THREE.Mesh(cubeGeoG, materialGL);
+	gripperL.position.set(-13, 2*(R1 + R2 + R3 + R4) + R5, 0);
+	scene.add(gripperL);
+	
+	const materialGR = new THREE.MeshPhongMaterial({color: 0x3366aa, wireframe:false});
+	const gripperR = new THREE.Mesh(cubeGeoG, materialGR);
+	gripperR.position.set(13, 2*(R1 + R2 + R3 + R4) + R5, 0);
+	scene.add(gripperR);
+	
+	function SumMatrix(A,B)     
+	{   
+		var m = A.length, n = A[0].length, C = [];
+		for (var i = 0; i < m; i++) { 
+			C[ i ] = [];
+			for (var j = 0; j < n; j++)
+				C[ i ][j] = A[i][j]+B[i][j];
+		}
+		return C;
+	}
+
+	function multMatrixNumber(a,A)  
+	{   
+		var m = A.length, n = A[0].length, B = [];
+		for (var i = 0; i < m; i++) {
+			B[ i ] = [];
+			for (var j = 0; j < n; j++) 
+				B[ i ][j] = a*A[ i ][j];
+		}
+		return B;
+	}
+	
+	function MultiplyMatrix(A,B)
+	{
+		var rowsA = A.length, colsA = A[0].length,
+        rowsB = B.length, colsB = B[0].length,
+        C = [];
+		if (colsA != rowsB)
+			return false;
+		for (var i = 0; i < rowsA; i++)
+			C[ i ] = [];
+		for (var k = 0; k < colsB; k++) { 
+			for (var i = 0; i < rowsA; i++) { 
+				var t = 0;
+				for (var j = 0; j < rowsB; j++)
+					t += A[i][j]*B[j][k];
+				C[i][k] = t;
+			}
+		}
+		return C;
+	}
+		
+	function SetPosition() {
+		C1 = MultiplyMatrix(TMatrix1, C1);
+		C2 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, C2));
+		C2 = SumMatrix(multMatrixNumber(2, C1), C2);
+		C3 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, MultiplyMatrix(TMatrix3, C3)));
+		C3 = SumMatrix(SumMatrix(multMatrixNumber(-2, C1), multMatrixNumber(2, C2)), C3);
+		C4 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, MultiplyMatrix(TMatrix3, MultiplyMatrix(TMatrix4, C4))));
+		C4 = SumMatrix(SumMatrix(multMatrixNumber(2, C1), multMatrixNumber(-2, C2)), SumMatrix(multMatrixNumber(2, C3), C4));
+		C5 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, MultiplyMatrix(TMatrix3, MultiplyMatrix(TMatrix4, MultiplyMatrix(TMatrix5, C5)))));
+		C5 = SumMatrix(SumMatrix(SumMatrix(multMatrixNumber(-2, C1), multMatrixNumber(2, C2)), SumMatrix(multMatrixNumber(-2, C3), multMatrixNumber(2, C4))), C5);
+		C6 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, MultiplyMatrix(TMatrix3, MultiplyMatrix(TMatrix4, MultiplyMatrix(TMatrix5, C6)))));
+		C6 = SumMatrix(SumMatrix(SumMatrix(multMatrixNumber(-2, C1), multMatrixNumber(2, C2)), SumMatrix(multMatrixNumber(-2, C3), multMatrixNumber(2, C4))), C6);
+				
+		cube1.position.set(C1[0], C1[1], C1[2]);
+		cube2.position.set(C2[0], C2[1], C2[2]);
+		cube3.position.set(C3[0], C3[1], C3[2]);
+		cube4.position.set(C4[0], C4[1], C4[2]);
+		gripperL.position.set(C5[0], C5[1], C5[2]);
+		gripperR.position.set(C6[0], C6[1], C6[2]);
+	}
+		
+	function Rotation(alpha, beta) {	
+		alpha_r = Math.PI*alpha/180;
+		beta_r = Math.PI*beta/180;
+			
+		TMatrix1 = [[ Math.sin(phi1), Math.cos(phi1)*Math.cos(theta1),  -Math.cos(phi1)*Math.sin(theta1)],
+					[-Math.cos(phi1), Math.sin(phi1)*Math.cos(theta1),  -Math.sin(phi1)*Math.sin(theta1)],
+					[0,						         Math.sin(theta1), 			     Math.cos(theta1)]];
+							
+		TMatrix2 = [[1, 			   0,                 0],
+					[0, Math.cos(theta2), -Math.sin(theta2)],
+					[0, Math.sin(theta2), Math.cos(theta2)]];
+						
+		TMatrix3 = [[Math.cos(omega1), 0, -Math.sin(omega1)],
+					[0,                1,                 0],
+					[Math.sin(omega1), 0,  Math.cos(omega1)]];
+						
+		TMatrix4 = [[1,                0,                 0],
+					[0, Math.cos(theta3), -Math.sin(theta3)],
+					[0, Math.sin(theta3),  Math.cos(theta3)]];
+						
+		TMatrix5 = [[Math.cos(omega2), 0, -Math.sin(omega2)],
+					[0,                1,                 0],
+					[Math.sin(omega2), 0,  Math.cos(omega2)]];
+			
+		C1 = [[0], 
+			  [R1], 
+			  [0]];
+					
+		C2 = [[0], 
+			  [R2], 
+			  [0]];
+					  
+		C3 = [[0], 
+			  [R3], 
+			  [0]];
+					 
+		C4 = [[0], 
+			  [R4], 
+			  [0]];
+				  
+		C5 = [[-l],
+			  [R5],
+			  [0]];
+				  
+		C6 = [[l],
+			  [R5],
+			  [0]];
+				  
+		A1 = TMatrix1;
+		A2 = MultiplyMatrix(A1, TMatrix2);
+		A3 = MultiplyMatrix(A2, TMatrix3);
+		A3_ = MultiplyMatrix(TMatrix2, TMatrix3);
+		A4 = MultiplyMatrix(A3, TMatrix4);	 
+		A4_ = MultiplyMatrix(A3_, TMatrix4);
+		A5 = MultiplyMatrix(A4, TMatrix5);
+		A5_ = MultiplyMatrix(A4_, TMatrix5);
+
+		tipL_height = 2*cube1.position.z + 2*(cube3.position.z - cube2.position.z) + 2*(gripperL.position.z - cube4.position.z);
+		tipR_height = 2*cube1.position.z + 2*(cube3.position.z - cube2.position.z) + 2*(gripperR.position.z - cube4.position.z);
+		tip_height = Math.min(tipL_height, tipR_height);
+						
+		if (first) {
+			if (tip_height > -64 || (tip_height <= -64 && beta_r > 0)) {	
+			if ((-Math.PI/4 < phi1 || (-Math.PI/4 >= phi1 && alpha_r > 0))  && (phi1 < 5*Math.PI/4) || (5*Math.PI/4 <= phi1 && alpha_r < 0)) {
+				phi1 += alpha_r; 
+				if ((0 < theta1 || (theta1 <= 0 && beta_r > 0)) && (theta1 < Math.PI/2 || (Math.PI/2 <= theta1 && beta_r < 0))) {
+				theta1 += beta_r;
+				SetPosition();
+				
+				cubeL.position.x = -26*Math.sin(phi1);
+				cubeL.position.y = 26*Math.cos(phi1);
+				cubeL.position.z = -15;
+				
+				cubeR.position.x = 26*Math.sin(phi1);
+				cubeR.position.y = -26*Math.cos(phi1);
+				cubeR.position.z = -15;
+				                               
+				cylinder2.position.x = 2*cube1.position.x;
+				cylinder2.position.y = 2*cube1.position.y;
+				cylinder2.position.z = 2*cube1.position.z;
+				
+				cylinder3.position.x = 2*cube1.position.x - 2*cube2.position.x + 2*cube3.position.x;
+				cylinder3.position.y = 2*cube1.position.y - 2*cube2.position.y + 2*cube3.position.y;
+				cylinder3.position.z = 2*cube1.position.z - 2*cube2.position.z + 2*cube3.position.z;
+				
+				cube1.rotateX(beta_r);
+				cube1.rotateZ(A1[2][2]*alpha_r);
+				cube1.rotateY(A1[2][1]*alpha_r);
+					
+				cube2.rotateX(beta_r);
+				cube2.rotateY(A2[2][1]*alpha_r);
+				cube2.rotateZ(A2[2][2]*alpha_r);
+					
+				cube3.rotateX(A3_[0][0]*beta_r + A3[2][0]*alpha_r);
+				cube3.rotateY(A3_[0][1]*beta_r + A3[2][1]*alpha_r);
+				cube3.rotateZ(A3_[0][2]*beta_r + A3[2][2]*alpha_r);
+				
+				cube4.rotateX(A4_[0][0]*beta_r + A4[2][0]*alpha_r);
+				cube4.rotateY(A4_[0][1]*beta_r + A4[2][1]*alpha_r);
+				cube4.rotateZ(A4_[0][2]*beta_r + A4[2][2]*alpha_r);
+				
+				gripperL.rotateX(A5_[0][0]*beta_r + A5[2][0]*alpha_r);
+				gripperL.rotateY(A5_[0][1]*beta_r + A5[2][1]*alpha_r);
+				gripperL.rotateZ(A5_[0][2]*beta_r + A5[2][2]*alpha_r);
+				
+				gripperR.rotateX(A5_[0][0]*beta_r + A5[2][0]*alpha_r);
+				gripperR.rotateY(A5_[0][1]*beta_r + A5[2][1]*alpha_r);
+				gripperR.rotateZ(A5_[0][2]*beta_r + A5[2][2]*alpha_r);
+				
+				cubeL.rotateZ(alpha_r);
+				cubeR.rotateZ(alpha_r);
+				cylinder1.rotateZ(alpha_r);
+				cylinder2.rotateZ(alpha_r);
+				
+				cylinder3.rotateY(-A4_[0][0]*beta_r - A4[2][0]*alpha_r);
+				cylinder3.rotateX(A4_[0][1]*beta_r + A4[2][1]*alpha_r);
+				cylinder3.rotateZ(A4_[0][2]*beta_r + A4[2][2]*alpha_r);
+				}
+			}
+		}	
+		}
+			
+		if (second) {
+			if (tip_height > -64 || (tip_height <= -64 && beta_r > 0)) {
+
+			if (cylinder3.position.z > -46 || (cylinder3.position.z <= -46 && beta_r > 0)) {
+				if (theta2 < 3*Math.PI/4 || (theta2 >= 3*Math.PI/4 && beta_r < 0)) {
+				theta2 += beta_r;
+				SetPosition();
+
+				cylinder3.position.x = 2*cube1.position.x - 2*cube2.position.x + 2*cube3.position.x;
+				cylinder3.position.y = 2*cube1.position.y - 2*cube2.position.y + 2*cube3.position.y;
+				cylinder3.position.z = 2*cube1.position.z - 2*cube2.position.z + 2*cube3.position.z; 
+				
+				cube2.rotateX(beta_r);
+			
+				cube3.rotateX(A3_[0][0]*beta_r);
+				cube3.rotateZ(A3_[0][2]*beta_r);
+				
+				cube4.rotateX(A4_[0][0]*beta_r);
+				cube4.rotateY(A4_[0][1]*beta_r);
+				cube4.rotateZ(A4_[0][2]*beta_r);
+				
+				gripperL.rotateX(A5_[0][0]*beta_r);
+				gripperL.rotateY(A5_[0][1]*beta_r);
+				gripperL.rotateZ(A5_[0][2]*beta_r);
+				
+				gripperR.rotateX(A5_[0][0]*beta_r);
+				gripperR.rotateY(A5_[0][1]*beta_r);
+				gripperR.rotateZ(A5_[0][2]*beta_r);
+				
+				cylinder3.rotateY(-A4_[0][0]*beta_r);
+				cylinder3.rotateX(A4_[0][1]*beta_r);
+				cylinder3.rotateZ(A4_[0][2]*beta_r);
+				}
+			}
+			}
+		}
+			
+		if (third) {
+			if (tip_height > -64 || (tip_height <= -64 && Math.abs(omega1+alpha_r) > Math.abs(omega1))) {
+				omega1 += alpha_r;
+				if (-Math.PI <= omega1 && omega1 <= Math.PI) {
+				SetPosition();
+				
+				cube3.rotateY(-alpha_r);
+				
+				cylinder3.rotateX(-TMatrix4[1][1]*alpha_r);
+				cylinder3.rotateZ(-TMatrix4[1][2]*alpha_r);
+
+				cube4.rotateY(-alpha_r*Math.cos(theta3));
+				cube4.rotateZ(alpha_r*Math.sin(theta3));	
+				
+				A5_1 = MultiplyMatrix(TMatrix4, TMatrix5);
+				gripperL.rotateX(-A5_1[1][0]*alpha_r);
+				gripperL.rotateY(-A5_1[1][1]*alpha_r);
+				gripperL.rotateZ(-A5_1[1][2]*alpha_r);
+				
+				gripperR.rotateX(-A5_1[1][0]*alpha_r);
+				gripperR.rotateY(-A5_1[1][1]*alpha_r);
+				gripperR.rotateZ(-A5_1[1][2]*alpha_r);
+				}
+
+			}
+		}
+			
+		if (fourth) {
+			if (tip_height > -64 || (tip_height <= -64 && beta_r > 0)) {
+				if ((theta3 < 3*Math.PI/4 || (theta3 >= 3*Math.PI/4 && beta_r < 0)) && (theta3 > -3*Math.PI/4 || (theta3 <= -3*Math.PI/4 && beta_r > 0))) {
+				theta3 += beta_r;	
+				SetPosition();
+				
+				cube4.rotateX(beta_r);
+
+				A5_1 = MultiplyMatrix(TMatrix4, TMatrix5);
+				gripperL.rotateX(A5_1[0][0]*beta_r);
+				gripperL.rotateY(A5_1[0][1]*beta_r);
+				gripperL.rotateZ(A5_1[0][2]*beta_r);
+				
+				gripperR.rotateX(A5_1[0][0]*beta_r);
+				gripperR.rotateY(A5_1[0][1]*beta_r);
+				gripperR.rotateZ(A5_1[0][2]*beta_r);
+
+				cylinder3.rotateY(-beta_r);
+			}
+			}
+		}
+
+		if (fifth) {
+			if (tip_height > -64 || (tip_height <= -64 && Math.abs(omega2+alpha_r) > Math.abs(omega2))) {
+				omega2 += alpha_r ;
+				if (-Math.PI <= omega2 && omega2 <= Math.PI) {	
+				SetPosition();
+				
+				A5_1 = TMatrix5;
+				gripperL.rotateX(-A5_1[1][0]*alpha_r);
+				gripperL.rotateY(-A5_1[1][1]*alpha_r);
+				gripperL.rotateZ(-A5_1[1][2]*alpha_r);
+				
+				gripperR.rotateX(-A5_1[1][0]*alpha_r);
+				gripperR.rotateY(-A5_1[1][1]*alpha_r);
+				gripperR.rotateZ(-A5_1[1][2]*alpha_r);
+
+				}
+			}
+		}
+
+		if (sixth) {	
+			SetPosition();
+				
+				if (l == 13 && beta < 0) {
+					l += beta;
+				}
+				if (l == 2 && beta > 0) {
+					l += beta;
+				}
+				if (2 < l && l < 13) {
+					l += beta;
+				}
+		}
+	}
+	
+	document.addEventListener('keydown', KeyDown, false); 
+	document.addEventListener('keyup', KeyUp, false); 
+	function KeyDown(e) {
+		if (e.key == 'ArrowRight') {
+			rotateSpeed1 = -0.5;
+		}
+		if (e.key == 'ArrowLeft') {
+			rotateSpeed1 = 0.5;
+		}	
+		if (e.key  == 'ArrowUp') {
+			rotateSpeed2 = 0.5;	
+		}
+		if (e.key == 'ArrowDown') {
+			rotateSpeed2 = -0.5;
+		}
+		if (e.key == '1') {
+			first = true;
+			second = false;
+			third = false;
+			fourth = false;
+			fifth = false;
+			sixth = false;
+		}
+		if (e.key == '2') {
+			first = false;
+			second = true;
+			third = false;
+			fourth = false;
+			fifth = false;
+			sixth = false;
+		}
+		if (e.key == '3') {
+			first = false;
+			second = false;
+			third = true;
+			fourth = false;
+			fifth = false;
+			sixth = false;
+		}
+		if (e.key == '4') {
+			first = false;
+			second = false;
+			third = false;
+			fourth = true;
+			fifth = false;
+			sixth = false;
+		}
+		if (e.key == '5') {
+			first = false;
+			second = false;
+			third = false;
+			fourth = false;
+			fifth = true;
+			sixth = false;
+		}
+		if (e.key == '6') {
+			first = false;
+			second = false;
+			third = false;
+			fourth = false;
+			fifth = false;
+			sixth = true;
+		}
+	}
+	
+	function KeyUp(e) {
+		if (e.key == 'ArrowRight' || e.key == 'ArrowLeft') {
+			rotateSpeed1 = 0;
+		}
+		if (e.key == 'ArrowUp' || e.key == 'ArrowDown') {
+			rotateSpeed2 = 0;
+		}
+	}
+		
+	canvas.onmousedown = function(e) {
+		x0 = e.offsetX;
+		y0 = e.offsetY;
+		theta = Math.asin(camera.position.y/r);
+		phi = Math.asin(camera.position.x/r);
+		move = true;
+	}
+	
+	canvas.onmousemove = function(e){
+		if (move) {			
+			theta = theta + (Math.PI/2)*((e.offsetY - y0)/250);
+			phi = phi + Math.PI*((e.offsetX - x0)/400);
+			
+			if (theta > Math.PI/2) {
+				theta = Math.PI/2;
+			}
+			else if (theta < -Math.PI/2) {
+				theta = -Math.PI/2;
+			}
+			
+			if (phi > Math.PI/2) {
+				phi = Math.PI/2;
+			}
+			else if (phi < -Math.PI/2) {
+				phi = -Math.PI/2;
+			}
+			
+			camera.position.x = r*Math.cos(theta)*Math.sin(phi);
+			camera.position.z = r*Math.cos(theta)*Math.cos(phi);
+			camera.position.y = r*Math.sin(theta);
+
+			camera.lookAt(0, 0, 0);
+			camera.updateMatrix();
+			x0 = e.offsetX;
+			y0 = e.offsetY;
+		}
+	}
+	
+	canvas.onmouseup = function(e) {
+		move = false;
+	}
+
+	function loop() {
+		renderer.render(scene, camera);
+		console.log()
+		Rotation(rotateSpeed1, rotateSpeed2);
+		requestAnimationFrame(function(){loop();});
+	}
+	loop();	
+}
