@@ -3,6 +3,7 @@
 Всегда было интересно разобраться, как устроена 3D-графика в браузере и как работают промышленные роботы. Чтобы совместить эти увлечения, я решил написать собственный симулятор шестиосевого манипулятора с нуля на JavaScript. 
 
 Этот проект — полигон для экспериментов. В нём не реализованы физические ограничения движения узлов (кроме захвата) и продвинутый интерфейс, но модель наглядно демонстрирует кинематику многозвенного робота.
+
 ## Содержание
 1. [Управление роботом](#управление-роботом)
 2. [Работа с библиотекой three.js](#1-работа-с-библиотекой-threejs)
@@ -12,11 +13,11 @@
    - [2.1. Система пользовательского управления](#21-система-пользовательского-управления)
    - [2.2. Математическое описание движения промышленного робота](#22-математическое-описание-движения-промышленного-робота)
 
---
+---
 
 ## 🎮 Как управлять
-1. **Кнопки на панели:** Каждый блок справа отвечает за свой сустав (Ось 1 — Основание, Ось 6 — Захват). Нажмите и удерживайте стрелку, чтобы вращать выбранный сустав. 
-2. **Камера:** Зажмите левую кнопку мыши (или проведите пальцем) на свободной области экрана, чтобы вращать камеру вокруг робота.
+1. **Кнопки на панели:** Каждый блок в панели справа отвечает за свой сустав (Ось 1 — Основание, Ось 6 — Захват). Нажмите и удерживайте стрелку, чтобы вращать выбранный сустав. 
+2. **Камера:** Зажмите левую кнопку мыши (или проведите пальцем) на свободной области экрана, чтобы вращать камеру вокруг робота на 360 градусов.
 
 ## 🚀 Как запустить
 Из-за политики безопасности браузеров (CORS) при работе с Three.js, локальные файлы лучше запускать через локальный веб-сервер.
@@ -134,103 +135,124 @@ python -m http.server 8000
 
 ### 2.1. Система пользовательского управления
 
-В систему пользовательского управления входит управление моделью робота при помощи кнопок клавиатуры и управление положением камеры при помощи компьютерной мыши.
+В систему пользовательского управления входит управление моделью робота при помощи интерактивной панели с кнопками и управление положением камеры при помощи компьютерной мыши (или тач-скрина). 
 
-Для начала рассмотрим, как происходит управление камерой. Идея в следующем: при движении мыши вперёд-назад изменяется угол theta между радиус-вектором положения камеры и вертикальной осью, а при движении мыши влево и вправо изменяется угол phi. Затем идёт пересчёт координат камеры в прямоугольной декартовой системе координат с учётом изменившихся углов в сферической системе координат.
+Идея управления камерой в следующем: при движении мыши вперёд-назад изменяется угол theta между радиус-вектором положения камеры и вертикальной осью, а при движении мыши влево и вправо изменяется угол phi. Затем идёт пересчёт координат камеры в прямоугольной декартовой системе координат с учётом изменившихся углов в сферической системе координат. Для корректного определения угла поворота на 360 градусов используется функция `Math.atan2`.
 
 <img width="545" height="595" alt="13" src="https://github.com/user-attachments/assets/8eb392c0-8c36-4fc9-9a00-ea48cae79ad5" />
 
 Рис.8 – Сферическая система координат
 
-Оно реализуется тремя функциями: `canvas.onmousedown = function(e)`, `canvas.onmousemove = function(e)` и `canvas.onmouseup = function(e)`.
+Управление камерой реализуется через слушатели событий мыши, привязанные к окну браузера, чтобы камера не "терялась", если курсор выходит за пределы холста.
 
 ```javascript
-463 canvas.onmousedown = function(e) {
-464     x0 = e.offsetX;
-465     y0 = e.offsetY;
-466     theta = Math.asin(camera.position.y/r);
-467     if (camera.position.x >= 0) {
-468         phi = Math.asin(camera.position.x/r);
-469     }
-470     else {
-471         phi = Math.PI - Math.asin(camera.position.x/r);
-472     }
-473     move = true;
-474 }
+// --- ИСПРАВЛЕННОЕ УПРАВЛЕНИЕ КАМЕРОЙ ---
+var isDragging = false;
+var prevX = 0, prevY = 0;
+var theta = 0; // Вертикальный угол (наклон)
+var phi = 0;   // Горизонтальный угол (поворот)
+
+canvas.addEventListener('mousedown', (e) => {
+    isDragging = true;
+    prevX = e.clientX;
+    prevY = e.clientY;
+
+    // Получаем текущие углы из позиции камеры
+    theta = Math.asin(camera.position.y / r);
+    phi = Math.atan2(camera.position.x, camera.position.z); // atan2 вместо asin
+});
+
+// Слушаем всё окно, а не только canvas
+window.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+
+    let dx = e.clientX - prevX;
+    let dy = e.clientY - prevY;
+
+    // Меняем углы в зависимости от движения мыши
+    phi -= dx * 0.005; 
+    theta += dy * 0.005;
+
+    // Ограничиваем наклон (theta), чтобы камера не переворачивалась
+    theta = Math.max(-Math.PI/2 + 0.05, Math.min(Math.PI/2 - 0.05, theta));
+
+    // Пересчет декартовых координат
+    camera.position.x = r * Math.cos(theta) * Math.sin(phi);
+    camera.position.y = r * Math.sin(theta);
+    camera.position.z = r * Math.cos(theta) * Math.cos(phi);
+
+    camera.lookAt(0, 0, 0);
+
+    prevX = e.clientX;
+    prevY = e.clientY;
+});
+
+// Отпускание мыши останавливает вращение
+window.addEventListener('mouseup', () => {
+    isDragging = false;
+});
 ```
 
-Данная функция активируется, когда нажата одна из кнопок мыши и нужна для записи начальных значений координат мыши и углов камеры.
-
-*   **464-465 строчки** – фиксируются начальные координаты мыши
-*   **466-472 строчки** – фиксируются значения углов theta и phi
-*   **473 строчка** – логической переменной move присваивается значение true, что означает, что при движении мыши положение камеры должно меняться
-
-```javascript
-476 canvas.onmousemove = function(e) {
-477     if (move) {
-478         theta = theta + (Math.PI/2) * ((e.offsetY - y0)/400);
-479         phi = phi + Math.PI * ((e.offsetX - x0)/600);
-480 
-481         if (theta > Math.PI/2) {
-482             theta = Math.PI/2;
-483         }
-484         else if (theta < 0) {
-485             theta = 0;
-486         }
-487 
-488         if (phi > Math.PI/2) {
-489             phi = Math.PI/2;
-490         }
-491         else if (phi < -Math.PI/2) {
-492             phi = -Math.PI/2;
-493         }
-494 
-495         camera.position.x = r*Math.cos(theta)*Math.sin(phi);
-496         camera.position.z = r*Math.cos(theta)*Math.cos(phi);
-497         camera.position.y = r*Math.sin(theta);
-498 
-499         camera.lookAt(0, 0, 0);
-500         camera.updateMatrix();
-501         x0 = e.offsetX;
-502         y0 = e.offsetY;
-503     }
-504 }
-```
-
-Функция работает, пока мышь движется. Она нужна для определения изменения положения мыши и внесения соответствующих изменений в положение камеры.
-
-*   **477 строчка** – проверка, нужно ли производить изменения переменных при движении мыши
-*   **478-479 строчки** – задание новых значений углов theta и phi в зависимости от начальных значений и изменения положения мыши
-*   **481-493 строчки** – задание ограничений на изменение углов theta и phi
-*   **495-497 строчки** – перевод координат камеры из сферической системы координат в прямоугольную декартову
-*   **499-502 строчки** – обновление ориентации камеры и координат мыши
-
-```javascript
-506 canvas.onmouseup = function(e) {
-507     move = false;
-508 }
-```
-
-Третья и последняя функция вызывается, когда кнопка мыши отжимается и присваивает переменной move значение false, чтобы обозначить, что при движении мыши не нужно изменять положение камеры.
+*   **`Math.atan2(x, z)`** – позволяет корректно определять угол направления камеры на всех 360 градусах (в отличие от старого `Math.asin`, который ограничивал обзор).
+*   **Привязка к `window`** – гарантирует плавное вращение, даже если пользователь случайно вывел курсор за пределы игрового поля.
 
 Теперь рассмотрим систему управления роботом. Работает она следующим образом.
-При нажатии на одну из кнопок «1», «2», ..., «5» активируется возможность вращения одного из узлов манипулятора. При нажатии кнопки «6» пользователь может сжимать и разжимать захват манипулятора. Вращение узлов и захват происходят по четырём стрелкам клавиатуры.
-Управление реализовано в двух функциях: `KeyDown(e)` и `KeyUp(e)`.
+При нажатии на одну из кнопок в боковой панели (Оси 1–5) активируется возможность вращения соответствующего узла манипулятора. При нажатии кнопок Оси 6 пользователь может сжимать и разжимать захват манипулятора. Вращение узлов и захват происходят при удержании кнопок со стрелками.
 
-Функция активизируется при нажатии любой кнопки на клавиатуре. Далее идёт проверка факта нажатия клавиш «1», «2», ..., «6» или стрелок на клавиатуре. Переменные `rotateSpeed1` и `rotateSpeed2` показывают на какую величину меняются углы поворота того или иного узла, или расстояние между частями захвата. Логические переменные first, second, third, fourth, fifth, sixth характеризуют активность того или иного узла или захвата. Изначально все имеют значение false, присвоение значения true говорит о том, что будет двигаться узел с соответствующим номером.
+Управление реализовано через обработчики событий нажатия и отпускания кнопок (`mousedown`/`mouseup`, а также `touchstart`/`touchend` для мобильных устройств).
 
 ```javascript
-454 function KeyUp(e) {
-455     if (e.key == 'ArrowRight' || e.key == 'ArrowLeft') {
-456         rotateSpeed1 = 0;
-457     }
-458     if (e.key == 'ArrowUp' || e.key == 'ArrowDown') {
-459         rotateSpeed2 = 0;
-460     }
-461 }
+// --- Управление с помощью UI-кнопок ---
+const buttons = document.querySelectorAll('.btn');
+const jointCards = document.querySelectorAll('.joint-card');
+
+buttons.forEach(btn => {
+    const startAction = (e) => {
+        e.preventDefault(); 
+        btn.classList.add('pressed');
+        
+        const jointNum = btn.dataset.joint;
+        const axis = btn.dataset.axis;
+        const speed = parseFloat(btn.dataset.speed);
+
+        // Подсветка активного сустава в интерфейсе
+        jointCards.forEach(card => {
+            if(card.dataset.joint === jointNum) card.classList.add('active');
+            else card.classList.remove('active');
+        });
+
+        // Выбор активного сустава
+        first = jointNum === '1';
+        second = jointNum === '2';
+        third = jointNum === '3';
+        fourth = jointNum === '4';
+        fifth = jointNum === '5';
+        sixth = jointNum === '6';
+
+        // Задание скорости вращения
+        if (axis === 'alpha') rotateSpeed1 = speed;
+        if (axis === 'beta') rotateSpeed2 = speed;
+    };
+
+    const endAction = (e) => {
+        btn.classList.remove('pressed');
+        const axis = btn.dataset.axis;
+
+        // Остановка вращения при отпускании
+        if (axis === 'alpha') rotateSpeed1 = 0;
+        if (axis === 'beta') rotateSpeed2 = 0;
+    };
+
+    btn.addEventListener('mousedown', startAction);
+    btn.addEventListener('mouseup', endAction);
+    btn.addEventListener('mouseleave', endAction);
+    btn.addEventListener('touchstart', startAction, {passive: false});
+    btn.addEventListener('touchend', endAction);
+    btn.addEventListener('touchcancel', endAction);
+});
 ```
 
-Функция вызывается при отжатии любой клавиши. Нужна для отслеживания окончания нажатия стрелок на клавиатуре. Присваивает переменным `rotateSpeed1` и `rotateSpeed2` нулевое значение, то есть узлы должны перестать двигаться.
+Переменные `rotateSpeed1` и `rotateSpeed2` показывают, на какую величину меняются углы поворота того или иного узла, или расстояние между частями захвата. Логические переменные `first`, `second`, `third`, `fourth`, `fifth`, `sixth` характеризуют активность того или иного узла или захвата. Изначально все имеют значение `false`, присвоение значения `true` говорит о том, что будет двигаться узел с соответствующим номером.
 
 ### 2.2. Математическое описание движения промышленного робота
 
@@ -267,27 +289,27 @@ $$ \begin{pmatrix} x_i \\ y_i \\ z_i \end{pmatrix} = T_{i-n} \cdot T_{i-n+1} \cd
 
 Теперь рассмотрим функцию `SetPosition()`, которая отвечает за позиционирование центров узлов манипулятора.
 
-``` javascript
+```javascript
 function SetPosition() {
-		C1 = MultiplyMatrix(TMatrix1, C1);
-		C2 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, C2));
-		C2 = SumMatrix(multMatrixNumber(2, C1), C2);
-		C3 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, MultiplyMatrix(TMatrix3, C3)));
-		C3 = SumMatrix(SumMatrix(multMatrixNumber(-2, C1), multMatrixNumber(2, C2)), C3);
-		C4 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, MultiplyMatrix(TMatrix3, MultiplyMatrix(TMatrix4, C4))));
-		C4 = SumMatrix(SumMatrix(multMatrixNumber(2, C1), multMatrixNumber(-2, C2)), SumMatrix(multMatrixNumber(2, C3), C4));
-		C5 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, MultiplyMatrix(TMatrix3, MultiplyMatrix(TMatrix4, MultiplyMatrix(TMatrix5, C5)))));
-		C5 = SumMatrix(SumMatrix(SumMatrix(multMatrixNumber(-2, C1), multMatrixNumber(2, C2)), SumMatrix(multMatrixNumber(-2, C3), multMatrixNumber(2, C4))), C5);
-		C6 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, MultiplyMatrix(TMatrix3, MultiplyMatrix(TMatrix4, MultiplyMatrix(TMatrix5, C6)))));
-		C6 = SumMatrix(SumMatrix(SumMatrix(multMatrixNumber(-2, C1), multMatrixNumber(2, C2)), SumMatrix(multMatrixNumber(-2, C3), multMatrixNumber(2, C4))), C6);
-				
-		cube1.position.set(C1[0], C1[1], C1[2]);
-		cube2.position.set(C2[0], C2[1], C2[2]);
-		cube3.position.set(C3[0], C3[1], C3[2]);
-		cube4.position.set(C4[0], C4[1], C4[2]);
-		gripperL.position.set(C5[0], C5[1], C5[2]);
-		gripperR.position.set(C6[0], C6[1], C6[2]);
-	}
+    C1 = MultiplyMatrix(TMatrix1, C1);
+    C2 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, C2));
+    C2 = SumMatrix(multMatrixNumber(2, C1), C2);
+    C3 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, MultiplyMatrix(TMatrix3, C3)));
+    C3 = SumMatrix(SumMatrix(multMatrixNumber(-2, C1), multMatrixNumber(2, C2)), C3);
+    C4 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, MultiplyMatrix(TMatrix3, MultiplyMatrix(TMatrix4, C4))));
+    C4 = SumMatrix(SumMatrix(multMatrixNumber(2, C1), multMatrixNumber(-2, C2)), SumMatrix(multMatrixNumber(2, C3), C4));
+    C5 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, MultiplyMatrix(TMatrix3, MultiplyMatrix(TMatrix4, MultiplyMatrix(TMatrix5, C5)))));
+    C5 = SumMatrix(SumMatrix(SumMatrix(multMatrixNumber(-2, C1), multMatrixNumber(2, C2)), SumMatrix(multMatrixNumber(-2, C3), multMatrixNumber(2, C4))), C5);
+    C6 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, MultiplyMatrix(TMatrix3, MultiplyMatrix(TMatrix4, MultiplyMatrix(TMatrix5, C6)))));
+    C6 = SumMatrix(SumMatrix(SumMatrix(multMatrixNumber(-2, C1), multMatrixNumber(2, C2)), SumMatrix(multMatrixNumber(-2, C3), multMatrixNumber(2, C4))), C6);
+            
+    cube1.position.set(C1[0], C1[1], C1[2]);
+    cube2.position.set(C2[0], C2[1], C2[2]);
+    cube3.position.set(C3[0], C3[1], C3[2]);
+    cube4.position.set(C4[0], C4[1], C4[2]);
+    gripperL.position.set(C5[0], C5[1], C5[2]);
+    gripperR.position.set(C6[0], C6[1], C6[2]);
+}
 ```
 
 Здесь $C_i$ – матрица-вектор центра узла $i$ в его СК, $TMatrix_i$ – матрица поворота $T_i$.
@@ -299,29 +321,29 @@ function SetPosition() {
 Главная функция, отвечающая за движение манипулятора, - `Rotation()`.
 
 ```javascript
-16  function Rotation(alpha, beta) {
-17      alpha_r = Math.PI * alpha * 180;
-18      beta_r = Math.PI * beta * 180;
-19      
-20      TMatrix1 = [[ Math.sin(phi1), Math.cos(phi1) * Math.cos(theta1), -Math.cos(phi1) * Math.sin(theta1)],
-21          [ Math.cos(phi1), Math.sin(phi1) * Math.cos(theta1), -Math.sin(phi1) * Math.sin(theta1)],
-22          [0, Math.sin(theta1), Math.cos(theta1)]];
-23          
-24      TMatrix2 = [[1, 0, 0],
-25          [0, Math.cos(theta2), Math.sin(theta2)],
-26          [0, Math.sin(theta2), Math.cos(theta2)]];
-27          
-28      TMatrix3 = [[Math.cos(omega1), 0, Math.sin(omega1)],
-29          [0, 1, 0],
-30          [Math.sin(omega1), 0, Math.cos(omega1)]];
-31          
-32      TMatrix4 = [[1, 0, 0],
-33          [0, Math.cos(theta3), Math.sin(theta3)],
-34          [0, Math.sin(theta3), Math.cos(theta3)]];
-35          
-36      TMatrix5 = [[Math.cos(omega2), 0, Math.sin(omega2)],
-37          [0, 1, 0],
-38          [Math.sin(omega2), 0, Math.cos(omega2)]];
+function Rotation(alpha, beta) {    
+    let alpha_r = Math.PI * alpha / 180;
+    let beta_r = Math.PI * beta / 180;
+        
+    TMatrix1 = [[ Math.sin(phi1), Math.cos(phi1) * Math.cos(theta1), -Math.cos(phi1) * Math.sin(theta1)],
+                [-Math.cos(phi1), Math.sin(phi1) * Math.cos(theta1), -Math.sin(phi1) * Math.sin(theta1)],
+                [0, Math.sin(theta1), Math.cos(theta1)]];
+                        
+    TMatrix2 = [[1, 0, 0],
+                [0, Math.cos(theta2), -Math.sin(theta2)],
+                [0, Math.sin(theta2), Math.cos(theta2)]];
+                    
+    TMatrix3 = [[Math.cos(omega1), 0, -Math.sin(omega1)],
+                [0, 1, 0],
+                [Math.sin(omega1), 0, Math.cos(omega1)]];
+                    
+    TMatrix4 = [[1, 0, 0],
+                [0, Math.cos(theta3), -Math.sin(theta3)],
+                [0, Math.sin(theta3), Math.cos(theta3)]];
+                    
+    TMatrix5 = [[Math.cos(omega2), 0, -Math.sin(omega2)],
+                [0, 1, 0],
+                [Math.sin(omega2), 0, Math.cos(omega2)]];
 ```
 
 *   **201-202 строчки** – перевод углов, на которые будут поворачиваться узлы, из градусов в радианы
@@ -330,39 +352,22 @@ function SetPosition() {
 
 *   **204-222 строчки** – определение матриц поворота
 
-``` javascript
-      C1 = [[0], 
-			  [R1], 
-			  [0]];
-					
-		C2 = [[0], 
-			  [R2], 
-			  [0]];
-					  
-		C3 = [[0], 
-			  [R3], 
-			  [0]];
-					 
-		C4 = [[0], 
-			  [R4], 
-			  [0]];
-				  
-		C5 = [[-l],
-			  [R5],
-			  [0]];
-				  
-		C6 = [[l],
-			  [R5],
-			  [0]];
-				  
-		A1 = TMatrix1;
-		A2 = MultiplyMatrix(A1, TMatrix2);
-		A3 = MultiplyMatrix(A2, TMatrix3);
-		A3_ = MultiplyMatrix(TMatrix2, TMatrix3);
-		A4 = MultiplyMatrix(A3, TMatrix4);	 
-		A4_ = MultiplyMatrix(A3_, TMatrix4);
-		A5 = MultiplyMatrix(A4, TMatrix5);
-		A5_ = MultiplyMatrix(A4_, TMatrix5);
+```javascript
+    C1 = [[0], [R1], [0]];
+    C2 = [[0], [R2], [0]];
+    C3 = [[0], [R3], [0]];
+    C4 = [[0], [R4], [0]];
+    C5 = [[-l], [R5], [0]];
+    C6 = [[l], [R5], [0]];
+              
+    A1 = TMatrix1;
+    A2 = MultiplyMatrix(A1, TMatrix2);
+    A3 = MultiplyMatrix(A2, TMatrix3);
+    A3_ = MultiplyMatrix(TMatrix2, TMatrix3);
+    A4 = MultiplyMatrix(A3, TMatrix4);   
+    A4_ = MultiplyMatrix(A3_, TMatrix4);
+    A5 = MultiplyMatrix(A4, TMatrix5);
+    A5_ = MultiplyMatrix(A4_, TMatrix5);
 ```
 
 *   **224-246 строчки** – определение матриц-векторов центров узлов
@@ -370,65 +375,66 @@ function SetPosition() {
 
 ```javascript
 if (first) {
-			if (tip_height > -64 || (tip_height <= -64 && beta_r > 0)) {	
-			if ((-Math.PI/4 < phi1 || (-Math.PI/4 >= phi1 && alpha_r > 0))  && (phi1 < 5*Math.PI/4) || (5*Math.PI/4 <= phi1 && alpha_r < 0)) {
-				phi1 += alpha_r; 
-				if ((0 < theta1 || (theta1 <= 0 && beta_r > 0)) && (theta1 < Math.PI/2 || (Math.PI/2 <= theta1 && beta_r < 0))) {
-				theta1 += beta_r;
-				SetPosition();
-				
-				cubeL.position.x = -26*Math.sin(phi1);
-				cubeL.position.y = 26*Math.cos(phi1);
-				cubeL.position.z = -15;
-				
-				cubeR.position.x = 26*Math.sin(phi1);
-				cubeR.position.y = -26*Math.cos(phi1);
-				cubeR.position.z = -15;
-				                               
-				cylinder2.position.x = 2*cube1.position.x;
-				cylinder2.position.y = 2*cube1.position.y;
-				cylinder2.position.z = 2*cube1.position.z;
-				
-				cylinder3.position.x = 2*cube1.position.x - 2*cube2.position.x + 2*cube3.position.x;
-				cylinder3.position.y = 2*cube1.position.y - 2*cube2.position.y + 2*cube3.position.y;
-				cylinder3.position.z = 2*cube1.position.z - 2*cube2.position.z + 2*cube3.position.z;
-				
-				cube1.rotateX(beta_r);
-				cube1.rotateZ(A1[2][2]*alpha_r);
-				cube1.rotateY(A1[2][1]*alpha_r);
-					
-				cube2.rotateX(beta_r);
-				cube2.rotateY(A2[2][1]*alpha_r);
-				cube2.rotateZ(A2[2][2]*alpha_r);
-					
-				cube3.rotateX(A3_[0][0]*beta_r + A3[2][0]*alpha_r);
-				cube3.rotateY(A3_[0][1]*beta_r + A3[2][1]*alpha_r);
-				cube3.rotateZ(A3_[0][2]*beta_r + A3[2][2]*alpha_r);
-				
-				cube4.rotateX(A4_[0][0]*beta_r + A4[2][0]*alpha_r);
-				cube4.rotateY(A4_[0][1]*beta_r + A4[2][1]*alpha_r);
-				cube4.rotateZ(A4_[0][2]*beta_r + A4[2][2]*alpha_r);
-				
-				gripperL.rotateX(A5_[0][0]*beta_r + A5[2][0]*alpha_r);
-				gripperL.rotateY(A5_[0][1]*beta_r + A5[2][1]*alpha_r);
-				gripperL.rotateZ(A5_[0][2]*beta_r + A5[2][2]*alpha_r);
-				
-				gripperR.rotateX(A5_[0][0]*beta_r + A5[2][0]*alpha_r);
-				gripperR.rotateY(A5_[0][1]*beta_r + A5[2][1]*alpha_r);
-				gripperR.rotateZ(A5_[0][2]*beta_r + A5[2][2]*alpha_r);
-				
-				cubeL.rotateZ(alpha_r);
-				cubeR.rotateZ(alpha_r);
-				cylinder1.rotateZ(alpha_r);
-				cylinder2.rotateZ(alpha_r);
-				
-				cylinder3.rotateY(-A4_[0][0]*beta_r - A4[2][0]*alpha_r);
-				cylinder3.rotateX(A4_[0][1]*beta_r + A4[2][1]*alpha_r);
-				cylinder3.rotateZ(A4_[0][2]*beta_r + A4[2][2]*alpha_r);
-				}
-			}
+    if (tip_height > -64 || (tip_height <= -64 && beta_r > 0)) { 
+        if ((-Math.PI/4 < phi1 || (-Math.PI/4 >= phi1 && alpha_r > 0))  && (phi1 < 5*Math.PI/4) || (5*Math.PI/4 <= phi1 && alpha_r < 0)) {
+            phi1 += alpha_r; 
+            if ((0 < theta1 || (theta1 <= 0 && beta_r > 0)) && (theta1 < Math.PI/2 || (Math.PI/2 <= theta1 && beta_r < 0))) {
+                theta1 += beta_r;
+                SetPosition();
+                
+                cubeL.position.x = -26*Math.sin(phi1);
+                cubeL.position.y = 26*Math.cos(phi1);
+                cubeL.position.z = -15;
+                
+                cubeR.position.x = 26*Math.sin(phi1);
+                cubeR.position.y = -26*Math.cos(phi1);
+                cubeR.position.z = -15;
+                               
+                cylinder2.position.x = 2*cube1.position.x;
+                cylinder2.position.y = 2*cube1.position.y;
+                cylinder2.position.z = 2*cube1.position.z;
+                
+                cylinder3.position.x = 2*cube1.position.x - 2*cube2.position.x + 2*cube3.position.x;
+                cylinder3.position.y = 2*cube1.position.y - 2*cube2.position.y + 2*cube3.position.y;
+                cylinder3.position.z = 2*cube1.position.z - 2*cube2.position.z + 2*cube3.position.z;
+                
+                cube1.rotateX(beta_r);
+                cube1.rotateZ(A1[2][2]*alpha_r);
+                cube1.rotateY(A1[2][1]*alpha_r);
+                    
+                cube2.rotateX(beta_r);
+                cube2.rotateY(A2[2][1]*alpha_r);
+                cube2.rotateZ(A2[2][2]*alpha_r);
+                    
+                cube3.rotateX(A3_[0][0]*beta_r + A3[2][0]*alpha_r);
+                cube3.rotateY(A3_[0][1]*beta_r + A3[2][1]*alpha_r);
+                cube3.rotateZ(A3_[0][2]*beta_r + A3[2][2]*alpha_r);
+                
+                cube4.rotateX(A4_[0][0]*beta_r + A4[2][0]*alpha_r);
+                cube4.rotateY(A4_[0][1]*beta_r + A4[2][1]*alpha_r);
+                cube4.rotateZ(A4_[0][2]*beta_r + A4[2][2]*alpha_r);
+                
+                gripperL.rotateX(A5_[0][0]*beta_r + A5[2][0]*alpha_r);
+                gripperL.rotateY(A5_[0][1]*beta_r + A5[2][1]*alpha_r);
+                gripperL.rotateZ(A5_[0][2]*beta_r + A5[2][2]*alpha_r);
+                
+                gripperR.rotateX(A5_[0][0]*beta_r + A5[2][0]*alpha_r);
+                gripperR.rotateY(A5_[0][1]*beta_r + A5[2][1]*alpha_r);
+                gripperR.rotateZ(A5_[0][2]*beta_r + A5[2][2]*alpha_r);
+                
+                cubeL.rotateZ(alpha_r);
+                cubeR.rotateZ(alpha_r);
+                cylinder1.rotateZ(alpha_r);
+                cylinder2.rotateZ(alpha_r);
+                
+                cylinder3.rotateY(-A4_[0][0]*beta_r - A4[2][0]*alpha_r);
+                cylinder3.rotateX(A4_[0][1]*beta_r + A4[2][1]*alpha_r);
+                cylinder3.rotateZ(A4_[0][2]*beta_r + A4[2][2]*alpha_r);
+            }
+        }
+    }   
+}
 ```
-
 
 *   **258-259 строчки** – изменение углов поворота 1 узла в соответствии с переданными значениями
 *   **279-311 строчки** – поворот всех узлов манипулятора
@@ -436,20 +442,19 @@ if (first) {
 В случаях управления остальными четырьмя узлами код аналогичный.
 
 ```javascript
-if (sixth) {	
-			SetPosition();
-				
-				if (l == 13 && beta < 0) {
-					l += beta;
-				}
-				if (l == 2 && beta > 0) {
-					l += beta;
-				}
-				if (2 < l && l < 13) {
-					l += beta;
-				}
-		}
-	}
+if (sixth) {    
+    SetPosition();
+        
+    if (l == 13 && beta < 0) {
+        l += beta;
+    }
+    if (l == 2 && beta > 0) {
+        l += beta;
+    }
+    if (2 < l && l < 13) {
+        l += beta;
+    }
+}
 ```
 
 *   **395-403 строчки** – изменение расстояния между частями захвата, причем с ограничениями: от 0 до 22
