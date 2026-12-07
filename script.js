@@ -9,8 +9,7 @@ function main() {
     canvas.setAttribute('height', height);
     
     var r = 1200, l = 13;
-    var move = false;
-    var theta, phi, phi1 = Math.PI/2, omega1 = 0, omega2 = 0, theta1 = 0, theta2 = 0, theta3 = 0, R1 = 100, R2 = 40, R3 = 40, R4 = 30, R5 = 12;
+    var phi1 = Math.PI/2, omega1 = 0, omega2 = 0, theta1 = 0, theta2 = 0, theta3 = 0, R1 = 100, R2 = 40, R3 = 40, R4 = 30, R5 = 12;
     
     // Флаги активных суставов
     var first = false, second = false, third = false, fourth = false, fifth = false, sixth = false;
@@ -23,12 +22,14 @@ function main() {
     var TMatrix1, TMatrix2, TMatrix3, TMatrix4, TMatrix5;
     
     var renderer = new THREE.WebGLRenderer({canvas: canvas, antialias: true});
-    renderer.setClearColor(0x0f172a); // Темно-синий фон для красоты
+    renderer.setClearColor(0x0f172a); // Темно-синий фон
     
     var scene = new THREE.Scene();
     var camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 5000);
     var worldAxis = new THREE.AxesHelper(200);
     scene.add(worldAxis);
+    
+    // Начальная установка камеры
     camera.position.set(0, 0, r);
     camera.lookAt(0, 0, 0);
     
@@ -397,22 +398,19 @@ function main() {
     const jointCards = document.querySelectorAll('.joint-card');
 
     buttons.forEach(btn => {
-        // Обработка нажатия (мышь или тач)
         const startAction = (e) => {
-            e.preventDefault(); // Предотвращаем скролл и выделение
+            e.preventDefault(); 
             btn.classList.add('pressed');
             
             const jointNum = btn.dataset.joint;
             const axis = btn.dataset.axis;
             const speed = parseFloat(btn.dataset.speed);
 
-            // Подсветка активного сустава
             jointCards.forEach(card => {
                 if(card.dataset.joint === jointNum) card.classList.add('active');
                 else card.classList.remove('active');
             });
 
-            // Выбор сустава
             first = jointNum === '1';
             second = jointNum === '2';
             third = jointNum === '3';
@@ -420,16 +418,13 @@ function main() {
             fifth = jointNum === '5';
             sixth = jointNum === '6';
 
-            // Задание скорости
             if (axis === 'alpha') rotateSpeed1 = speed;
             if (axis === 'beta') rotateSpeed2 = speed;
         };
 
-        // Обработка отпускания
         const endAction = (e) => {
             btn.classList.remove('pressed');
             const axis = btn.dataset.axis;
-
             if (axis === 'alpha') rotateSpeed1 = 0;
             if (axis === 'beta') rotateSpeed2 = 0;
         };
@@ -437,47 +432,56 @@ function main() {
         btn.addEventListener('mousedown', startAction);
         btn.addEventListener('mouseup', endAction);
         btn.addEventListener('mouseleave', endAction);
-        
-        // Поддержка тач-скринов
         btn.addEventListener('touchstart', startAction, {passive: false});
         btn.addEventListener('touchend', endAction);
         btn.addEventListener('touchcancel', endAction);
     });
     
-    // --- Управление камерой (Мышка) ---
-    canvas.onmousedown = function(e) {
-        x0 = e.offsetX;
-        y0 = e.offsetY;
-        theta = Math.asin(camera.position.y/r);
-        phi = Math.asin(camera.position.x/r);
-        move = true;
-    }
-    
-    canvas.onmousemove = function(e){
-        if (move) {         
-            theta = theta + (Math.PI/2)*((e.offsetY - y0)/250);
-            phi = phi + Math.PI*((e.offsetX - x0)/400);
-            
-            if (theta > Math.PI/2) theta = Math.PI/2;
-            else if (theta < -Math.PI/2) theta = -Math.PI/2;
-            
-            if (phi > Math.PI/2) phi = Math.PI/2;
-            else if (phi < -Math.PI/2) phi = -Math.PI/2;
-            
-            camera.position.x = r*Math.cos(theta)*Math.sin(phi);
-            camera.position.z = r*Math.cos(theta)*Math.cos(phi);
-            camera.position.y = r*Math.sin(theta);
+    // --- ИСПРАВЛЕННОЕ УПРАВЛЕНИЕ КАМЕРОЙ ---
+    var isDragging = false;
+    var prevX = 0, prevY = 0;
+    var theta = 0; // Вертикальный угол (наклон)
+    var phi = 0;   // Горизонтальный угол (поворот)
 
-            camera.lookAt(0, 0, 0);
-            camera.updateMatrix();
-            x0 = e.offsetX;
-            y0 = e.offsetY;
-        }
-    }
-    
-    canvas.onmouseup = function(e) {
-        move = false;
-    }
+    canvas.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
+
+        // Получаем текущие углы из позиции камеры
+        theta = Math.asin(camera.position.y / r);
+        phi = Math.atan2(camera.position.x, camera.position.z); // ИСПРАВЛЕНО: atan2 вместо asin
+    });
+
+    // Слушаем всё окно, а не только canvas, чтобы мышь не "терялась" за краями
+    window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+
+        let dx = e.clientX - prevX;
+        let dy = e.clientY - prevY;
+
+        // Меняем углы в зависимости от движения мыши
+        phi -= dx * 0.005; 
+        theta += dy * 0.005;
+
+        // Ограничиваем наклон (theta) чтобы камера не переворачивалась вверх ногами
+        theta = Math.max(-Math.PI/2 + 0.05, Math.min(Math.PI/2 - 0.05, theta));
+
+        // Пересчет декартовых координат
+        camera.position.x = r * Math.cos(theta) * Math.sin(phi);
+        camera.position.y = r * Math.sin(theta);
+        camera.position.z = r * Math.cos(theta) * Math.cos(phi);
+
+        camera.lookAt(0, 0, 0);
+
+        prevX = e.clientX;
+        prevY = e.clientY;
+    });
+
+    // Отпускание мыши где угодно останавливает вращение
+    window.addEventListener('mouseup', () => {
+        isDragging = false;
+    });
 
     // Обработка ресайза окна
     window.addEventListener('resize', () => {
@@ -496,8 +500,7 @@ function main() {
         requestAnimationFrame(loop);
     }
     
-    // Первичная установка размеров рендера
     renderer.setSize(width, height);
     loop(); 
+    
 }
-
