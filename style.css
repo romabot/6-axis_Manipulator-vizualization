@@ -1,4 +1,151 @@
-html, body{
-	margin: 0;
-	overflow: hidden;
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
+
+html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #000;
+    font-family: 'Nunito', sans-serif;
+}
+
+#canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+}
+
+/* --- UI Панель --- */
+.ui-panel {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 320px;
+    max-height: calc(100vh - 40px);
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 20px;
+    color: #fff;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    user-select: none;
+}
+
+/* Скрываем скроллбар */
+.ui-panel::-webkit-scrollbar { width: 6px; }
+.ui-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+
+.ui-panel h2 {
+    margin: 0 0 5px 0;
+    font-size: 22px;
+    text-align: center;
+    font-weight: 900;
+    color: #60a5fa;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.hint {
+    font-size: 13px;
+    text-align: center;
+    color: #94a3b8;
+    margin: 0 0 15px 0;
+    line-height: 1.4;
+}
+
+.joints-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* --- Карточка сустава --- */
+.joint-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    padding: 12px;
+    transition: all 0.3s ease;
+}
+
+.joint-card.active {
+    background: rgba(59, 130, 246, 0.15);
+    border-color: rgba(59, 130, 246, 0.5);
+    box-shadow: 0 0 15px rgba(59, 130, 246, 0.2);
+}
+
+.joint-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.joint-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #e2e8f0;
+}
+
+.indicator {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #334155;
+    transition: all 0.3s ease;
+}
+
+.joint-card.active .indicator {
+    background: #60a5fa;
+    box-shadow: 0 0 10px #60a5fa;
+}
+
+/* --- Кнопки --- */
+.controls {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+}
+
+.btn {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #fff;
+    width: 50px;
+    height: 40px;
+    border-radius: 8px;
+    font-size: 20px;
+    cursor: pointer;
+    transition: all 0.1s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.btn:active, .btn.pressed {
+    background: #3b82f6;
+    transform: scale(0.92);
+    box-shadow: 0 0 15px rgba(59, 130, 246, 0.6);
+}
+
+/* Разные цвета для разных осей для удобства */
+.btn.alpha-plus, .btn.alpha-minus { color: #fbbf24; }
+.btn.beta-plus, .btn.beta-minus { color: #34d399; }
+
+.btn.alpha-plus:active, .btn.alpha-minus:active, .btn.alpha-plus.pressed, .btn.alpha-minus.pressed {
+    background: #f59e0b;
+    box-shadow: 0 0 15px rgba(245, 158, 11, 0.6);
+}
+
+.btn.beta-plus:active, .btn.beta-minus:active, .btn.beta-plus.pressed, .btn.beta-minus.pressed {
+    background: #10b981;
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.6);
 }
