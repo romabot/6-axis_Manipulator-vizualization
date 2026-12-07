@@ -264,8 +264,28 @@ $$ \begin{pmatrix} x_i \\ y_i \\ z_i \end{pmatrix} = T_{i-n} \cdot T_{i-n+1} \cd
 
 Теперь рассмотрим функцию `SetPosition()`, которая отвечает за позиционирование центров узлов манипулятора.
 
-<!-- 🖼️ ВСТАВЬТЕ ИЗОБРАЖЕНИЕ НИЖЕ: скриншот функции SetPosition() (стр. 17 оригинала) -->
-![Функция SetPosition()](images/setposition.png)
+``` javascript
+function SetPosition() {
+		C1 = MultiplyMatrix(TMatrix1, C1);
+		C2 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, C2));
+		C2 = SumMatrix(multMatrixNumber(2, C1), C2);
+		C3 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, MultiplyMatrix(TMatrix3, C3)));
+		C3 = SumMatrix(SumMatrix(multMatrixNumber(-2, C1), multMatrixNumber(2, C2)), C3);
+		C4 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, MultiplyMatrix(TMatrix3, MultiplyMatrix(TMatrix4, C4))));
+		C4 = SumMatrix(SumMatrix(multMatrixNumber(2, C1), multMatrixNumber(-2, C2)), SumMatrix(multMatrixNumber(2, C3), C4));
+		C5 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, MultiplyMatrix(TMatrix3, MultiplyMatrix(TMatrix4, MultiplyMatrix(TMatrix5, C5)))));
+		C5 = SumMatrix(SumMatrix(SumMatrix(multMatrixNumber(-2, C1), multMatrixNumber(2, C2)), SumMatrix(multMatrixNumber(-2, C3), multMatrixNumber(2, C4))), C5);
+		C6 = MultiplyMatrix(TMatrix1, MultiplyMatrix(TMatrix2, MultiplyMatrix(TMatrix3, MultiplyMatrix(TMatrix4, MultiplyMatrix(TMatrix5, C6)))));
+		C6 = SumMatrix(SumMatrix(SumMatrix(multMatrixNumber(-2, C1), multMatrixNumber(2, C2)), SumMatrix(multMatrixNumber(-2, C3), multMatrixNumber(2, C4))), C6);
+				
+		cube1.position.set(C1[0], C1[1], C1[2]);
+		cube2.position.set(C2[0], C2[1], C2[2]);
+		cube3.position.set(C3[0], C3[1], C3[2]);
+		cube4.position.set(C4[0], C4[1], C4[2]);
+		gripperL.position.set(C5[0], C5[1], C5[2]);
+		gripperR.position.set(C6[0], C6[1], C6[2]);
+	}
+```
 
 Здесь $C_i$ – матрица-вектор центра узла $i$ в его СК, $TMatrix_i$ – матрица поворота $T_i$.
 
@@ -307,21 +327,126 @@ $$ \begin{pmatrix} x_i \\ y_i \\ z_i \end{pmatrix} = T_{i-n} \cdot T_{i-n+1} \cd
 
 *   **204-222 строчки** – определение матриц поворота
 
-<!-- 🖼️ ВСТАВЬТЕ ИЗОБРАЖЕНИЕ НИЖЕ: скриншот кода с матрицами-векторами (стр. 19 оригинала) -->
-![Матрицы-векторы](images/vectors.png)
+``` javascript
+      C1 = [[0], 
+			  [R1], 
+			  [0]];
+					
+		C2 = [[0], 
+			  [R2], 
+			  [0]];
+					  
+		C3 = [[0], 
+			  [R3], 
+			  [0]];
+					 
+		C4 = [[0], 
+			  [R4], 
+			  [0]];
+				  
+		C5 = [[-l],
+			  [R5],
+			  [0]];
+				  
+		C6 = [[l],
+			  [R5],
+			  [0]];
+				  
+		A1 = TMatrix1;
+		A2 = MultiplyMatrix(A1, TMatrix2);
+		A3 = MultiplyMatrix(A2, TMatrix3);
+		A3_ = MultiplyMatrix(TMatrix2, TMatrix3);
+		A4 = MultiplyMatrix(A3, TMatrix4);	 
+		A4_ = MultiplyMatrix(A3_, TMatrix4);
+		A5 = MultiplyMatrix(A4, TMatrix5);
+		A5_ = MultiplyMatrix(A4_, TMatrix5);
+```
 
 *   **224-246 строчки** – определение матриц-векторов центров узлов
 *   **248-255 строчки** – создание преобразующих матриц, нужных для определения углов поворота узлов при повороте предыдущих узлов, от которых зависит их положение в пространстве
 
-<!-- 🖼️ ВСТАВЬТЕ ИЗОБРАЖЕНИЕ НИЖЕ: скриншот поворота узлов (стр. 20 оригинала) -->
-![Поворот узлов](images/rotation.png)
+```javascript
+if (first) {
+			if (tip_height > -64 || (tip_height <= -64 && beta_r > 0)) {	
+			if ((-Math.PI/4 < phi1 || (-Math.PI/4 >= phi1 && alpha_r > 0))  && (phi1 < 5*Math.PI/4) || (5*Math.PI/4 <= phi1 && alpha_r < 0)) {
+				phi1 += alpha_r; 
+				if ((0 < theta1 || (theta1 <= 0 && beta_r > 0)) && (theta1 < Math.PI/2 || (Math.PI/2 <= theta1 && beta_r < 0))) {
+				theta1 += beta_r;
+				SetPosition();
+				
+				cubeL.position.x = -26*Math.sin(phi1);
+				cubeL.position.y = 26*Math.cos(phi1);
+				cubeL.position.z = -15;
+				
+				cubeR.position.x = 26*Math.sin(phi1);
+				cubeR.position.y = -26*Math.cos(phi1);
+				cubeR.position.z = -15;
+				                               
+				cylinder2.position.x = 2*cube1.position.x;
+				cylinder2.position.y = 2*cube1.position.y;
+				cylinder2.position.z = 2*cube1.position.z;
+				
+				cylinder3.position.x = 2*cube1.position.x - 2*cube2.position.x + 2*cube3.position.x;
+				cylinder3.position.y = 2*cube1.position.y - 2*cube2.position.y + 2*cube3.position.y;
+				cylinder3.position.z = 2*cube1.position.z - 2*cube2.position.z + 2*cube3.position.z;
+				
+				cube1.rotateX(beta_r);
+				cube1.rotateZ(A1[2][2]*alpha_r);
+				cube1.rotateY(A1[2][1]*alpha_r);
+					
+				cube2.rotateX(beta_r);
+				cube2.rotateY(A2[2][1]*alpha_r);
+				cube2.rotateZ(A2[2][2]*alpha_r);
+					
+				cube3.rotateX(A3_[0][0]*beta_r + A3[2][0]*alpha_r);
+				cube3.rotateY(A3_[0][1]*beta_r + A3[2][1]*alpha_r);
+				cube3.rotateZ(A3_[0][2]*beta_r + A3[2][2]*alpha_r);
+				
+				cube4.rotateX(A4_[0][0]*beta_r + A4[2][0]*alpha_r);
+				cube4.rotateY(A4_[0][1]*beta_r + A4[2][1]*alpha_r);
+				cube4.rotateZ(A4_[0][2]*beta_r + A4[2][2]*alpha_r);
+				
+				gripperL.rotateX(A5_[0][0]*beta_r + A5[2][0]*alpha_r);
+				gripperL.rotateY(A5_[0][1]*beta_r + A5[2][1]*alpha_r);
+				gripperL.rotateZ(A5_[0][2]*beta_r + A5[2][2]*alpha_r);
+				
+				gripperR.rotateX(A5_[0][0]*beta_r + A5[2][0]*alpha_r);
+				gripperR.rotateY(A5_[0][1]*beta_r + A5[2][1]*alpha_r);
+				gripperR.rotateZ(A5_[0][2]*beta_r + A5[2][2]*alpha_r);
+				
+				cubeL.rotateZ(alpha_r);
+				cubeR.rotateZ(alpha_r);
+				cylinder1.rotateZ(alpha_r);
+				cylinder2.rotateZ(alpha_r);
+				
+				cylinder3.rotateY(-A4_[0][0]*beta_r - A4[2][0]*alpha_r);
+				cylinder3.rotateX(A4_[0][1]*beta_r + A4[2][1]*alpha_r);
+				cylinder3.rotateZ(A4_[0][2]*beta_r + A4[2][2]*alpha_r);
+				}
+			}
+```
+
 
 *   **258-259 строчки** – изменение углов поворота 1 узла в соответствии с переданными значениями
 *   **279-311 строчки** – поворот всех узлов манипулятора
 
 В случаях управления остальными четырьмя узлами код аналогичный.
 
-<!-- 🖼️ ВСТАВЬТЕ ИЗОБРАЖЕНИЕ НИЖЕ: скриншот кода управления захватом (стр. 20 оригинала) -->
-![Управление захватом](images/gripper.png)
+```javascript
+if (sixth) {	
+			SetPosition();
+				
+				if (l == 13 && beta < 0) {
+					l += beta;
+				}
+				if (l == 2 && beta > 0) {
+					l += beta;
+				}
+				if (2 < l && l < 13) {
+					l += beta;
+				}
+		}
+	}
+```
 
 *   **395-403 строчки** – изменение расстояния между частями захвата, причем с ограничениями: от 0 до 22
