@@ -33,13 +33,25 @@ function main() {
     camera.position.set(0, 0, r);
     camera.lookAt(0, 0, 0);
     
-    const color = 0xFFFFFF;
-    const intensity = 1.2;
-    const light = new THREE.DirectionalLight(color, intensity);
-    light.position.set(2000, 1000, 2000);
-    light.target.position.set(-500, -500, -500);
-    scene.add(light);
-    scene.add(light.target);
+    // --- УЛУЧШЕННОЕ ОСВЕЩЕНИЕ ---
+    // 1. Базовый рассеянный свет (чтобы тени не были абсолютно черными)
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6); 
+    scene.add(ambientLight);
+
+    // 2. Основной направленный свет (создает объем)
+    const mainLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    mainLight.position.set(1000, 2000, 1500);
+    scene.add(mainLight);
+
+    // 3. Заполняющий свет (подсвечивает тени с другой стороны)
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.4);
+    fillLight.position.set(-1500, -500, -1000);
+    scene.add(fillLight);
+
+    // 4. Точечный свет для бликов на металле
+    const pointLight = new THREE.PointLight(0x60a5fa, 0.5, 5000);
+    pointLight.position.set(500, 500, 1000);
+    scene.add(pointLight);
     
     const geometry = new THREE.BoxGeometry(1000, 1000, 1);
     const material = new THREE.MeshPhongMaterial({color: 0x1e293b, side: THREE.DoubleSide});
@@ -47,77 +59,77 @@ function main() {
     plane.position.set(0, 0, -65);
     scene.add(plane);
     
-    const material_c = new THREE.MeshPhongMaterial({color: 0x3366aa, wireframe:false});
+    const material_c = new THREE.MeshPhongMaterial({color: 0x3b82f6, wireframe:false, shininess: 100});
     const cylGeo = new THREE.CylinderGeometry(35, 35, 40, 20);
     const cylinder = new THREE.Mesh(cylGeo, material_c);
     cylinder.position.set(0, 0, -45);
     cylinder.rotateX(Math.PI/2);
     scene.add(cylinder);
     
-    const material_c1 = new THREE.MeshPhongMaterial({color: 0x3366aa, wireframe:false});
+    const material_c1 = new THREE.MeshPhongMaterial({color: 0x3b82f6, wireframe:false, shininess: 100});
     const cylGeo1 = new THREE.CylinderGeometry(15, 15, 60, 20);
     const cylinder1 = new THREE.Mesh(cylGeo1, material_c1);
     cylinder1.position.set(0, 0, 0);
     cylinder1.rotateZ(Math.PI/2);
     scene.add(cylinder1);
     
-    const materialL = new THREE.MeshPhongMaterial({color: 0x3366aa, wireframe:false});
+    const materialL = new THREE.MeshPhongMaterial({color: 0x3b82f6, wireframe:false, shininess: 100});
     const cubeGeoL = new THREE.BoxGeometry(8, 30, 30);
     const cubeL = new THREE.Mesh(cubeGeoL, materialL);
     cubeL.position.set(-26, 0, -15);
     scene.add(cubeL);
     
-    const materialR = new THREE.MeshPhongMaterial({color: 0x3366aa, wireframe:false});
+    const materialR = new THREE.MeshPhongMaterial({color: 0x3b82f6, wireframe:false, shininess: 100});
     const cubeGeoR = new THREE.BoxGeometry(8, 30, 30);
     const cubeR = new THREE.Mesh(cubeGeoR, materialR);
     cubeR.position.set(26, 0, -15);
     scene.add(cubeR);
     
-    const material1 = new THREE.MeshPhongMaterial({color: 0x33aa66, wireframe:false});
+    const material1 = new THREE.MeshPhongMaterial({color: 0x10b981, wireframe:false, shininess: 80});
     const cubeGeo1 = new THREE.BoxGeometry(36, 2*R1, 34);
     const cube1 = new THREE.Mesh(cubeGeo1, material1);
     cube1.position.set(0, 100, 0);
     scene.add(cube1);
     
-    const material_c2 = new THREE.MeshPhongMaterial({color: 0x3366aa, wireframe:false});
+    const material_c2 = new THREE.MeshPhongMaterial({color: 0x3b82f6, wireframe:false, shininess: 100});
     const cylGeo2 = new THREE.CylinderGeometry(18, 18, 38, 20);
     const cylinder2 = new THREE.Mesh(cylGeo2, material_c2);
     cylinder2.position.set(0, 2*R1, 0);
     cylinder2.rotateZ(Math.PI/2);
     scene.add(cylinder2);
     
-    const material2 = new THREE.MeshPhongMaterial({color: 0x33aa66, wireframe:false});
+    const material2 = new THREE.MeshPhongMaterial({color: 0x10b981, wireframe:false, shininess: 80});
     const cubeGeo2 = new THREE.CylinderGeometry(18, 18, 2*R2, 6);
     const cube2 = new THREE.Mesh(cubeGeo2, material2);
     cube2.position.set(0, 2*R1 + R2, 0);
     scene.add(cube2);
     
-    const material3 = new THREE.MeshPhongMaterial({color: 0x33aa66, wireframe:false});
+    const material3 = new THREE.MeshPhongMaterial({color: 0x10b981, wireframe:false, shininess: 80});
     const cubeGeo3 = new THREE.CylinderGeometry(18, 18, 2*R3, 6);
     const cube3 = new THREE.Mesh(cubeGeo3, material3);
     cube3.position.set(0, 2*(R1 + R2) + R3, 0);
     scene.add(cube3);
     
-    const material_c3 = new THREE.MeshPhongMaterial({color: 0x3366aa, wireframe:false});
+    const material_c3 = new THREE.MeshPhongMaterial({color: 0x3b82f6, wireframe:false, shininess: 100});
     const cylGeo3 = new THREE.CylinderGeometry(16, 16, 32, 20);
     const cylinder3 = new THREE.Mesh(cylGeo3, material_c3);
     cylinder3.position.set(0, 2*(R1 + R2 + R3), 0);
     cylinder3.rotateZ(Math.PI/2);
     scene.add(cylinder3);
     
-    const material4 = new THREE.MeshPhongMaterial({color: 0x33aa66, wireframe:false});
+    const material4 = new THREE.MeshPhongMaterial({color: 0x10b981, wireframe:false, shininess: 80});
     const cubeGeo4 = new THREE.CylinderGeometry(15, 15, 2*R4, 6);
     const cube4 = new THREE.Mesh(cubeGeo4, material4);
     cube4.position.set(0, 2*(R1 + R2 + R3) + R4, 0);
     scene.add(cube4);
     
-    const materialGL = new THREE.MeshPhongMaterial({color: 0x3366aa, wireframe:false});
+    const materialGL = new THREE.MeshPhongMaterial({color: 0x3b82f6, wireframe:false, shininess: 100});
     const cubeGeoG = new THREE.BoxGeometry(4, 24, 10);
     const gripperL = new THREE.Mesh(cubeGeoG, materialGL);
     gripperL.position.set(-13, 2*(R1 + R2 + R3 + R4) + R5, 0);
     scene.add(gripperL);
     
-    const materialGR = new THREE.MeshPhongMaterial({color: 0x3366aa, wireframe:false});
+    const materialGR = new THREE.MeshPhongMaterial({color: 0x3b82f6, wireframe:false, shininess: 100});
     const gripperR = new THREE.Mesh(cubeGeoG, materialGR);
     gripperR.position.set(13, 2*(R1 + R2 + R3 + R4) + R5, 0);
     scene.add(gripperR);
@@ -437,53 +449,65 @@ function main() {
         btn.addEventListener('touchcancel', endAction);
     });
     
-    // --- ИСПРАВЛЕННОЕ УПРАВЛЕНИЕ КАМЕРОЙ ---
+    // --- УПРАВЛЕНИЕ КАМЕРОЙ (Мышь и Тач) ---
     var isDragging = false;
     var prevX = 0, prevY = 0;
-    var theta = 0; // Вертикальный угол (наклон)
-    var phi = 0;   // Горизонтальный угол (поворот)
+    var camTheta = 0; // Вертикальный угол
+    var camPhi = 0;   // Горизонтальный угол
 
-    canvas.addEventListener('mousedown', (e) => {
+    function startDrag(x, y) {
         isDragging = true;
-        prevX = e.clientX;
-        prevY = e.clientY;
+        prevX = x;
+        prevY = y;
+        camTheta = Math.asin(camera.position.y / r);
+        camPhi = Math.atan2(camera.position.x, camera.position.z);
+    }
 
-        // Получаем текущие углы из позиции камеры
-        theta = Math.asin(camera.position.y / r);
-        phi = Math.atan2(camera.position.x, camera.position.z); // ИСПРАВЛЕНО: atan2 вместо asin
-    });
-
-    // Слушаем всё окно, а не только canvas, чтобы мышь не "терялась" за краями
-    window.addEventListener('mousemove', (e) => {
+    function moveDrag(x, y) {
         if (!isDragging) return;
 
-        let dx = e.clientX - prevX;
-        let dy = e.clientY - prevY;
+        let dx = x - prevX;
+        let dy = y - prevY;
 
-        // Меняем углы в зависимости от движения мыши
-        phi -= dx * 0.005; 
-        theta += dy * 0.005;
+        // Чувствительность
+        camPhi -= dx * 0.005; 
+        camTheta += dy * 0.005;
 
-        // Ограничиваем наклон (theta) чтобы камера не переворачивалась вверх ногами
-        theta = Math.max(-Math.PI/2 + 0.05, Math.min(Math.PI/2 - 0.05, theta));
+        // Ограничиваем наклон, чтобы не было переворота
+        camTheta = Math.max(-Math.PI/2 + 0.05, Math.min(Math.PI/2 - 0.05, camTheta));
 
-        // Пересчет декартовых координат
-        camera.position.x = r * Math.cos(theta) * Math.sin(phi);
-        camera.position.y = r * Math.sin(theta);
-        camera.position.z = r * Math.cos(theta) * Math.cos(phi);
+        // Сферические координаты
+        camera.position.x = r * Math.cos(camTheta) * Math.sin(camPhi);
+        camera.position.y = r * Math.sin(camTheta);
+        camera.position.z = r * Math.cos(camTheta) * Math.cos(camPhi);
 
         camera.lookAt(0, 0, 0);
 
-        prevX = e.clientX;
-        prevY = e.clientY;
-    });
+        prevX = x;
+        prevY = y;
+    }
 
-    // Отпускание мыши где угодно останавливает вращение
-    window.addEventListener('mouseup', () => {
+    function endDrag() {
         isDragging = false;
-    });
+    }
 
-    // Обработка ресайза окна
+    // Мышь
+    canvas.addEventListener('mousedown', (e) => startDrag(e.clientX, e.clientY));
+    window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+    window.addEventListener('mouseup', endDrag);
+
+    // Тач-скрин
+    canvas.addEventListener('touchstart', (e) => {
+        if(e.touches.length === 1) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, {passive: false});
+    
+    window.addEventListener('touchmove', (e) => {
+        if(isDragging && e.touches.length === 1) moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, {passive: false});
+    
+    window.addEventListener('touchend', endDrag);
+
+    // Ресайз окна
     window.addEventListener('resize', () => {
         width = window.innerWidth;
         height = window.innerHeight;
@@ -502,5 +526,4 @@ function main() {
     
     renderer.setSize(width, height);
     loop(); 
-    
 }
