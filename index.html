@@ -1,13 +1,99 @@
 <!DOCTYPE html>
-<html>
-	<head>
-		<meta charset="UTF-8">
-		<link rel="stylesheet" href="style.css">
-		<title>Document</title>
-		<script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
-		<script src="script.js"></script>
-	</head>
-	<body>
-		<canvas id="canvas"></canvas>
-	</body>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Симулятор Промышленного Робота</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Подключаем Three.js -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+</head>
+<body>
+    <!-- 3D Канвас -->
+    <canvas id="canvas"></canvas>
+
+    <!-- Панель управления -->
+    <div class="ui-panel">
+        <h2>Управление роботом</h2>
+        <p class="hint">Зажмите кнопку для вращения.<br>Вращение камеры — зажатая ЛКМ.</p>
+
+        <div class="joints-container">
+            <!-- Joint 1 -->
+            <div class="joint-card" data-joint="1">
+                <div class="joint-header">
+                    <span class="joint-name">Ось 1 (Основание)</span>
+                    <div class="indicator"></div>
+                </div>
+                <div class="controls">
+                    <button class="btn alpha-plus" data-joint="1" data-axis="alpha" data-speed="0.5">↺</button>
+                    <button class="btn alpha-minus" data-joint="1" data-axis="alpha" data-speed="-0.5">↻</button>
+                    <button class="btn beta-plus" data-joint="1" data-axis="beta" data-speed="0.5">⬆</button>
+                    <button class="btn beta-minus" data-joint="1" data-axis="beta" data-speed="-0.5">⬇</button>
+                </div>
+            </div>
+
+            <!-- Joint 2 -->
+            <div class="joint-card" data-joint="2">
+                <div class="joint-header">
+                    <span class="joint-name">Ось 2 (Плечо)</span>
+                    <div class="indicator"></div>
+                </div>
+                <div class="controls">
+                    <button class="btn beta-plus" data-joint="2" data-axis="beta" data-speed="0.5">⬆</button>
+                    <button class="btn beta-minus" data-joint="2" data-axis="beta" data-speed="-0.5">⬇</button>
+                </div>
+            </div>
+
+            <!-- Joint 3 -->
+            <div class="joint-card" data-joint="3">
+                <div class="joint-header">
+                    <span class="joint-name">Ось 3 (Локоть)</span>
+                    <div class="indicator"></div>
+                </div>
+                <div class="controls">
+                    <button class="btn alpha-plus" data-joint="3" data-axis="alpha" data-speed="0.5">⬅</button>
+                    <button class="btn alpha-minus" data-joint="3" data-axis="alpha" data-speed="-0.5">➡</button>
+                </div>
+            </div>
+
+            <!-- Joint 4 -->
+            <div class="joint-card" data-joint="4">
+                <div class="joint-header">
+                    <span class="joint-name">Ось 4 (Кисть)</span>
+                    <div class="indicator"></div>
+                </div>
+                <div class="controls">
+                    <button class="btn beta-plus" data-joint="4" data-axis="beta" data-speed="0.5">⬆</button>
+                    <button class="btn beta-minus" data-joint="4" data-axis="beta" data-speed="-0.5">⬇</button>
+                </div>
+            </div>
+
+            <!-- Joint 5 -->
+            <div class="joint-card" data-joint="5">
+                <div class="joint-header">
+                    <span class="joint-name">Ось 5 (Поворот)</span>
+                    <div class="indicator"></div>
+                </div>
+                <div class="controls">
+                    <button class="btn alpha-plus" data-joint="5" data-axis="alpha" data-speed="0.5">↺</button>
+                    <button class="btn alpha-minus" data-joint="5" data-axis="alpha" data-speed="-0.5">↻</button>
+                </div>
+            </div>
+
+            <!-- Joint 6 -->
+            <div class="joint-card" data-joint="6">
+                <div class="joint-header">
+                    <span class="joint-name">Ось 6 (Захват)</span>
+                    <div class="indicator"></div>
+                </div>
+                <div class="controls">
+                    <button class="btn beta-plus" data-joint="6" data-axis="beta" data-speed="0.5">✥</button>
+                    <button class="btn beta-minus" data-joint="6" data-axis="beta" data-speed="-0.5">✤</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
 </html>
