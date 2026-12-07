@@ -35,23 +35,30 @@ function main() {
     
     // --- УЛУЧШЕННОЕ ОСВЕЩЕНИЕ ---
     // 1. Базовый рассеянный свет (чтобы тени не были абсолютно черными)
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6); 
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5); 
     scene.add(ambientLight);
 
     // 2. Основной направленный свет (создает объем)
-    const mainLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    const mainLight = new THREE.DirectionalLight(0xffffff, 0.6);
     mainLight.position.set(1000, 2000, 1500);
     scene.add(mainLight);
 
     // 3. Заполняющий свет (подсвечивает тени с другой стороны)
-    const fillLight = new THREE.DirectionalLight(0xffffff, 0.4);
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.3);
     fillLight.position.set(-1500, -500, -1000);
     scene.add(fillLight);
 
     // 4. Точечный свет для бликов на металле
-    const pointLight = new THREE.PointLight(0x60a5fa, 0.5, 5000);
+    const pointLight = new THREE.PointLight(0x60a5fa, 0.4, 5000);
     pointLight.position.set(500, 500, 1000);
     scene.add(pointLight);
+
+    // 5. Свет со стороны камеры (Headlight) - освещает видимую сторону робота
+    const headlight = new THREE.DirectionalLight(0xffffff, 0.8);
+    headlight.position.copy(camera.position); // Начальная позиция
+    headlight.target.position.set(0, 0, 0);   // Светит в центр
+    scene.add(headlight);
+    scene.add(headlight.target);
     
     const geometry = new THREE.BoxGeometry(1000, 1000, 1);
     const material = new THREE.MeshPhongMaterial({color: 0x1e293b, side: THREE.DoubleSide});
@@ -469,14 +476,11 @@ function main() {
         let dx = x - prevX;
         let dy = y - prevY;
 
-        // Чувствительность
         camPhi -= dx * 0.005; 
         camTheta += dy * 0.005;
 
-        // Ограничиваем наклон, чтобы не было переворота
         camTheta = Math.max(-Math.PI/2 + 0.05, Math.min(Math.PI/2 - 0.05, camTheta));
 
-        // Сферические координаты
         camera.position.x = r * Math.cos(camTheta) * Math.sin(camPhi);
         camera.position.y = r * Math.sin(camTheta);
         camera.position.z = r * Math.cos(camTheta) * Math.cos(camPhi);
@@ -519,6 +523,9 @@ function main() {
     });
 
     function loop() {
+        // Обновляем позицию "фонарика", чтобы он всегда светил со стороны камеры
+        headlight.position.copy(camera.position);
+        
         renderer.render(scene, camera);
         Rotation(rotateSpeed1, rotateSpeed2);
         requestAnimationFrame(loop);
@@ -526,5 +533,5 @@ function main() {
     
     renderer.setSize(width, height);
     loop(); 
+    
 }
-
